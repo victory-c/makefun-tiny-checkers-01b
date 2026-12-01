@@ -7,7 +7,7 @@ DIR={1:(4,5),-1:(-4,-5)}
 ALL=(4,5,-4,-5)
 def sh(b,d):
  return b<<d if d>0 else b>>-d
-def moves(b,w,k,s):
+def moves(b,w,k,s,leaf=False):
  empty=MASK^(b|w); out=[]
  def jump(p,b,w,k,path):
   nonlocal empty
@@ -37,6 +37,7 @@ def moves(b,w,k,s):
  for d in ALL:
   eligible=b if d in DIR[s] else b&k
   dest=sh(eligible,d)&empty
+  if dest and leaf: return [None]
   while dest:
    q=dest&-dest; dest-=q; p=sh(q,-d)
    kk=k&~p
@@ -60,7 +61,7 @@ def evaluate(b,w,k,s):
  lead=a-z
  return lead+lead*(24-(b|w).bit_count())//80
 class Limit(Exception): pass
-TT={}; history={}; nodes=0; budget=16000
+TT={}; H={}; nodes=0; budget=16000
 def search(b,w,k,s,q,left,depth,alpha,beta,ply):
  global nodes
  nodes+=1
@@ -71,24 +72,24 @@ def search(b,w,k,s,q,left,depth,alpha,beta,ply):
  if old and old[0]>=depth:
   value,flag=old[1:3]
   if flag==0 or flag==1 and value>=beta or flag==-1 and value<=alpha: return value
- mm=moves(b,w,k,s)
+ mm=moves(b,w,k,s,depth<=0)
  if not mm: return -20000+ply
  if left<=0: return 0
- if depth<=0 and not mm[0][4]: return evaluate(b,w,k,s)
+ if mm[0] is None: return evaluate(b,w,k,s)
  best=-30000; bm=None
  hint=old[3] if old else None
- mm.sort(key=lambda m:(m[3]==hint,(w.bit_count()-m[1].bit_count())*100+bool((m[2]&m[3][-1]) and not(k&m[3][0]))*80+history.get((s,m[3]),0)),reverse=True)
+ mm.sort(key=lambda m:(m[3]==hint,(w.bit_count()-m[1].bit_count())*100+bool((m[2]&m[3][-1]) and not(k&m[3][0]))*80+H.get((s,m[3]),0)),reverse=True)
  for bb,ww,kk,path,cap in mm:
   value=-search(ww,bb,kk,-s,0 if cap else q+1,left-1,depth-1,-beta,-alpha,ply+1)
   if value>best: best=value; bm=path
   if value>alpha: alpha=value
   if alpha>=beta:
-   if not cap: history[s,path]=history.get((s,path),0)+max(depth,1)**2
+   if not cap: H[s,path]=H.get((s,path),0)+max(depth,1)**2
    break
  TT[key]=(depth,best,1 if best>=beta else -1 if best<=original else 0,bm)
  return best
 def choose(g):
- global nodes,TT,history
+ global nodes,TT,H
  legal=g['legal_moves']
  if len(legal)==1: return legal[0]
  text,turn,quiet=g['position'].split(); b=w=k=0
@@ -100,7 +101,7 @@ def choose(g):
  s=1 if turn=='b' else -1
  if s==-1: b,w=w,b
  q=int(quiet); left=400-g['plies']
- TT={}; history={}; nodes=0
+ TT={}; H={}; nodes=0
  answer=legal[0]
  for depth in range(1,40):
   try:
