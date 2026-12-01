@@ -96,7 +96,7 @@ def choose(g):
  legal=g['legal_moves']
  if len(legal)==1: return legal[0]
  if g['game']!=game: game=g['game']; spent=0
- budget=min(24000,max(1500,(500000-spent)//18))
+ budget=min(24000,max(1500,(700000-spent)//18))
  text,turn,quiet=g['position'].split(); b=w=k=0
  for i,c in zip(S,text):
   p=1<<i

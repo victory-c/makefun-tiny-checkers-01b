@@ -36,7 +36,7 @@ the selective-search version scored 9 wins, 2 losses and 9 draws against its
 preceding full-width version at 2,500 nodes per search (not a house rating).
 A three-game offline protocol fixture ran twice in the pinned Python 3.13
 image: UID 65534, read-only /bot, cwd /, env -i, network none, 512 MB.
-Both exited 0 with 59 legal engine moves and identical result hashes.
+Both exited 0 with 60 legal engine moves and identical result hashes.
 Development fixtures remain outside the size-capped entry snapshot.
 
 ---
