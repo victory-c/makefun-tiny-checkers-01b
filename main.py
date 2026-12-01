@@ -7,13 +7,13 @@ D={1:(4,5),-1:(-4,-5)}
 A=(4,5,-4,-5)
 def sh(b,d):
  return b<<d if d>0 else b>>-d
-def moves(b,w,k,s,leaf=False):
- empty=M^(b|w); out=[]
+def moves(b,w,k,s,leaf=0):
+ E=M^(b|w); out=[]
  def jump(p,b,w,k,path):
-  nonlocal empty
-  found=False
+  nonlocal E
+  found=0
   for d in A if p&k else D[s]:
-   mid=sh(p,d)&w; dest=sh(mid,d)&empty
+   mid=sh(p,d)&w; dest=sh(mid,d)&E
    if dest:
     found=True
     bb=b^p^dest; ww=w^mid; kk=k&~(p|mid)
@@ -22,21 +22,21 @@ def moves(b,w,k,s,leaf=False):
     pp=path+(dest,)
     if crown and not king: out.append((bb,ww,kk,pp,1))
     else:
-     prev=empty; empty=M^(bb|ww)
+     prev=E; E=M^(bb|ww)
      jump(dest,bb,ww,kk,pp)
-     empty=prev
+     E=prev
   if not found and len(path)>1: out.append((b,w,k,path,1))
  starts=0
  for d in A:
   e=b if d in D[s] else b&k
-  starts|=sh(sh(sh(e,d)&w,d)&empty,-2*d)
+  starts|=sh(sh(sh(e,d)&w,d)&E,-2*d)
  while starts:
   p=starts&-starts; starts-=p
   jump(p,b,w,k,(p,))
  if out: return out
  for d in A:
   e=b if d in D[s] else b&k
-  dest=sh(e,d)&empty
+  dest=sh(e,d)&E
   if dest and leaf: return [None]
   while dest:
    q=dest&-dest; dest-=q; p=sh(q,-d)
@@ -46,13 +46,13 @@ def moves(b,w,k,s,leaf=False):
  return out
 T=[]
 for side in (1,-1,0):
- weights={}
+ V={}
  for j,i in enumerate(S):
   r=j//4; x=2*(j%4)+r%2
-  center=7-abs(2*x-7)-abs(2*r-7)
-  advance=r if side==1 else 7-r
-  weights[i]=(182+center*2) if not side else 100+advance*2+max(center,0)+(8 if advance==0 else 0)
- T.append([[sum(weights.get(byte*8+bit,0) for bit in range(8) if n>>bit&1) for n in range(256)] for byte in range(5)])
+  c=7-abs(2*x-7)-abs(2*r-7)
+  v=r if side==1 else 7-r
+  V[i]=(182+c*2) if not side else 100+v*2+max(c,0)+(8 if v==0 else 0)
+ T.append([[sum(V.get(byte*8+bit,0) for bit in range(8) if n>>bit&1) for n in range(256)] for byte in range(5)])
 def ps(b,t):
  return t[0][b&255]+t[1][b>>8&255]+t[2][b>>16&255]+t[3][b>>24&255]+t[4][b>>32]
 def evaluate(b,w,k,s):
@@ -78,9 +78,11 @@ def search(b,w,k,s,q,left,d,a,z,ply):
  best=-30000; bm=None
  hint=old[3] if old else None
  mm.sort(key=lambda m:(m[3]==hint,(w.bit_count()-m[1].bit_count())*100+bool((m[2]&m[3][-1]) and not(k&m[3][0]))*80+H.get((s,m[3]),0)),reverse=True)
- for bb,ww,kk,path,cap in mm:
-  args=(ww,bb,kk,-s,0 if cap else q+1,left-1,d-1)
+ for i,(bb,ww,kk,path,cap) in enumerate(mm):
+  rd=d-1-(i>2 and d>3 and not cap)
+  args=(ww,bb,kk,-s,0 if cap else q+1,left-1,rd)
   v=-search(*args,-a-1,-a,ply+1) if bm else -search(*args,-z,-a,ply+1)
+  if rd<d-1 and v>a: args=(*args[:-1],d-1); v=-search(*args,-a-1,-a,ply+1)
   if bm and a<v<z: v=-search(*args,-z,-a,ply+1)
   if v>best: best=v; bm=path
   if v>a: a=v
