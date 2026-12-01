@@ -15,7 +15,7 @@ def moves(b,w,k,s,leaf=0):
   for d in A if p&k else D[s]:
    mid=sh(p,d)&w; dest=sh(mid,d)&E
    if dest:
-    found=True
+    found=1
     bb=b^p^dest; ww=w^mid; kk=k&~(p|mid)
     king=bool(p&k); crown=bool(dest&C[s])
     if king or crown: kk|=dest
@@ -26,12 +26,12 @@ def moves(b,w,k,s,leaf=0):
      jump(dest,bb,ww,kk,pp)
      E=prev
   if not found and len(path)>1: out.append((b,w,k,path,1))
- starts=0
+ st=0
  for d in A:
   e=b if d in D[s] else b&k
-  starts|=sh(sh(sh(e,d)&w,d)&E,-2*d)
- while starts:
-  p=starts&-starts; starts-=p
+  st|=sh(sh(sh(e,d)&w,d)&E,-2*d)
+ while st:
+  p=st&-st; st-=p
   jump(p,b,w,k,(p,))
  if out: return out
  for d in A:
@@ -66,7 +66,7 @@ def search(b,w,k,s,q,left,d,a,z,ply):
  nodes+=1
  if nodes>budget: raise Limit
  if q>=40: return 0
- key=(b,w,k,s,q,min(left,64))
+ key=(b,w,k,s,q,left)
  old=TT.get(key); a0=a
  if old and old[0]>=d:
   v,f=old[1:3]
@@ -95,8 +95,8 @@ def choose(g):
  global nodes,TT,H,budget,game,spent
  legal=g['legal_moves']
  if len(legal)==1: return legal[0]
- if g['game']!=game: game=g['game']; spent=0
- budget=min(24000,max(1500,(700000-spent)//18))
+ if g['game']!=game: game=g['game']; spent=0; TT={}
+ budget=min(24000,max(1500,(800000-spent)//18))
  text,turn,quiet=g['position'].split(); b=w=k=0
  for i,c in zip(S,text):
   p=1<<i
@@ -106,11 +106,11 @@ def choose(g):
  s=1 if turn=='b' else -1
  if s==-1: b,w=w,b
  q=int(quiet); left=400-g['plies']
- TT={}; H={}; nodes=0; ans=legal[0]
+ H={}; nodes=0; ans=legal[0]
  for d in range(1,40):
   try:
-   search(b,w,k,s,q,left,d,-30000,30000,0)
-   path=TT[b,w,k,s,q,min(left,64)][3]
+   search(b,w,k,s,q,left,d,-30000,30000,g['plies'])
+   path=TT[b,w,k,s,q,left][3]
    c=''.join(N[p] for p in path)
    if c in legal: ans=c
   except Limit: break
